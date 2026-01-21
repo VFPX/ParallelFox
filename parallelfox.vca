@@ -2294,7 +2294,7 @@ PROCEDURE Init
 * Create worker process
 Lparameters lcProcedureFile, lcDirectory, llDebugMode, lnWorkerNum, llMTDLL, loParPoolMgr, ;
 	lcParallelFoxProgID, lcRegFreeClassID, lcRegFreeParallelFox, lcVFPProgID, lcMTDLLProgID 
-Local lhWndForeground
+Local lhWndForeground, llExit, ltStarttime, lnWaitSeconds, loException
 Local loVFP as VisualFoxPro.Application, lcWorkerVCX, lcWorkerAPP, lcWorkerCmd
 
 Debugout Time(0), "(" + Transform(lnWorkerNum) + ")", Program(), lcProcedureFile, lcDirectory, llDebugMode, llMTDLL
@@ -2357,7 +2357,22 @@ Else
 			Local lcRun
 			lcRun = [Run /n "] + FullPath(lcRegFreeParallelFox) + [" /automation -Embedding]
 			&lcRun
-			This.oApplication = CreateObjectEx(lcRegFreeClassID, GetEnv("COMPUTERNAME"))
+			
+			*!*  TONI KOEHLER 2026-01-21 20:00:07
+			*!*  >>  Spend the COM server up to 3 seconds to stay ready for instantiation
+			lnWaitSeconds = 3
+			ltStarttime	  = DATETIME()
+			llExit		  = .F.
+
+			DO WHILE !llExit
+				TRY
+					This.oApplication = CreateObjectEx(lcRegFreeClassID, GetEnv("COMPUTERNAME"))
+				CATCH TO loException
+				ENDTRY
+				IF VARTYPE(This.oApplication) = "O" OR DATETIME() > ltStarttime + lnWaitSeconds
+					llExit = .T.
+				ENDIF
+			ENDDO
 		EndIf 
 		LockSetForegroundWindow(2) && unlock
 		loVFP = This.oApplication.VFP
