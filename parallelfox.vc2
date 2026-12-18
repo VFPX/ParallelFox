@@ -882,7 +882,7 @@ DEFINE CLASS parallel AS custom
 		
 		This.oParPoolMgr.lRegFreeCOM = lRegFreeCOM
 		If !Empty(cRegFreePath)
-			This.cRegFreePath = cRegFreePath
+			This.oParPoolMgr.cRegFreePath = cRegFreePath
 		EndIf 
 	ENDPROC
 
