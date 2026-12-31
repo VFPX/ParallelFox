@@ -936,7 +936,7 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 	EndFunc 
 
 	Function Reg_Free_COM_DoCmd_Runs
-				Local Parallel as Parallel, lnI
+		Local Parallel as Parallel, lnI
 		Parallel = NewObject("Parallel", "ParallelFox.vcx")
 		
 		Parallel.BindEvent("ReturnError", This.oErrorHandler, "HandleError")
@@ -958,6 +958,56 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 		Parallel.Wait()
 		Parallel.SetRegFreeCOM(.f.) && make sure doesn't affect other tests
 	EndFunc 
+	
+	Function Worker_Quit_Handled
+		* Test that closed/crashed worker is handled as expected
+		Lparameters llNoHealthError		
+		Local Parallel as Parallel, lnI, llErrorOccurred, loException as Exception
+		Parallel = NewObject("Parallel", "ParallelFox.vcx")
+		
+		Parallel.SetWorkerCount(This.nWorkerCount)
+		Parallel.SetMultiThreaded(This.lMTDLL)
+		Parallel.StartWorkers(This.cTestHelperFile,,This.lDebugMode)
+		If This.lDebugMode
+			* Short pause to let previous instances of VFP close, or may get error
+			Inkey(1, "H")
+		EndIf 
+		Text to lcScript NoShow
+			Try
+				Quit
+			Catch
+				* Do nothing
+			EndTry
+		EndText 
+		Try 
+			Parallel.ExecScript(lcScript, .t.)
+			Parallel.Wait(.f., llNoHealthError)
+		Catch to loException
+			llErrorOccurred = (loException.Message = "ParallelFox Worker Health Check Failed. Worker code may not have completed.")
+		EndTry
+		If !llNoHealthError
+			This.AssertTrue(llErrorOccurred)
+		Else
+			This.AssertFalse(llErrorOccurred)
+		EndIf 
+		Parallel.StopWorkers()	
+		Parallel.Wait()
+	EndFunc 
+	
+	Function Worker_Quit_Handled_DebugMode
+		This.lDebugMode = .t.
+		This.Worker_Quit_Handled()
+	EndFunc 
+
+	Function Worker_Quit_Handled_MTDLL
+		This.lMTDLL = .t.
+		This.Worker_Quit_Handled()
+	EndFunc 
+	
+	Function Worker_Quit_Handled_NoError
+		This.Worker_Quit_Handled(.t.)
+	EndFunc 
+
 
 **********************************************************************
 ENDDEFINE
