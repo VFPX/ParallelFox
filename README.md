@@ -15,7 +15,7 @@ ParallelFox also takes advantage of Doug Hennig's [Favorites for IntelliSense](h
 ### New in 2
 The Help file has not been updated with new features in ParallelFox 2.0. A brief description of each new feature with examples can be found on the [New in 2](NewIn2.md) page.
 
-ParallelFox 2.0 was also presented at Southwest Fox 2023. The whitepaper and video of that session will be released at a later date.
+ParallelFox 2.0 was also presented at **Southwest Fox 2023**. The whitepaper, slides, and video of that session are available on the [New in 2](NewIn2.md) page.
 
 ## VFP Advanced
 ParallelFox 2.0 includes limited support for VFP Advanced. For more details, see the [VFP Advanced Support](vfpa/README.md) page.

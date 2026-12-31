@@ -28,3 +28,10 @@ ParallelFox 2.0 introduces Parallel.CreateTempTable() to create a temporary tabl
 
 ParallelFox 2.0 adds the ability to cancel parallel processing that is currently in progress. See [validate_cancel.prg](examples/validate_cancel.prg).
 
+### Southwest Fox 2023
+
+A session on ParallelFox 2.0 was presented at Southwest Fox 2023 that provides more details on new features. 
+
+- [White Paper](swfox_2023/Leach_ParallelFox.pdf)
+- [Slides](swfox_2023/Leach_ParallelFox.pptx)
+- [Video](https://youtu.be/SraJGd-rD0w?si=sNiur67TgggPr2qB)
