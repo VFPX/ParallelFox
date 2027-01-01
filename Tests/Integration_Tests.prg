@@ -108,6 +108,7 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 		Local Parallel as Parallel
 		Parallel = NewObject("Parallel", "ParallelFox.vcx")	
 		Parallel.StopWorkers(.t.)
+		_Screen.RemoveObject("ParPoolMgrs")
 		
 		This.oErrorHandler.oFxuTest = .f.
 		This.oErrorHandler = .f.

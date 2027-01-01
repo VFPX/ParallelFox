@@ -716,36 +716,9 @@ This.oParPoolMgr.Cancel()
 ENDPROC
 PROCEDURE checkworkerhealth
 * Check Workers are alive and healthy
-* If, for some reason, one or more workers crash and either parallelfox.exe or a thread stops working, 
-*	the Parallel.Wait() call in the main process will continue waiting for that "busy" worker without 
-*	realizing that it has crashed. This results in a deadlock. To prevent this, we now check both the 
-*	Out-of-Process and In-Process workers to ensure they are still alive.
-LOCAL lnWorkerItem, lnWorkersAlive, loWorker, llHealthy
 
-lnWorkerItem = 0
-lnWorkerCount = THIS.oParPoolMgr.Workers.Count
-llHealthy = .t.
+Return THIS.oParPoolMgr.CheckWorkerHealth()
 
-FOR lnWorkerItem = 1 TO lnWorkerCount
-	IF TYPE("THIS.oParPoolMgr.Workers.Item(lnWorkerItem).Name") != "C"
-		EXIT 
-	ENDIF 
-	loWorker = THIS.oParPoolMgr.Workers(lnWorkerItem)
-	IF !loWorker.IsRunning()
-		llHealthy = .f.
-		IF loWorker.lBusy && If worker is idle, don't reduce nBusyWorkers 
-			THIS.oParPoolMgr.nBusyWorkers = MAX(THIS.oParPoolMgr.nBusyWorkers - 1, 0)
-		ENDIF
-		THIS.oParPoolMgr.Workers.REMOVE(lnWorkerItem)
-		THIS.oParPoolMgr.nWorkerCount = THIS.oParPoolMgr.nWorkerCount - 1 
-		lnWorkerItem = lnWorkerItem - 1
-	ENDIF
-NEXT 
-
-*JAL*	lnWorkersAlive = THIS.oParPoolMgr.Workers.COUNT
-*JAL*	RETURN lnWorkersAlive
-
-Return llHealthy
 ENDPROC
 PROCEDURE clearqueue
 * Remove all pending commands from queue.
@@ -1097,8 +1070,9 @@ Pixels[END RESERVED6]
 [BASECLASS] custom
 [OBJNAME] parpoolmgr
 [START PROPERTIES]
+
 Name = "parpoolmgr"
-_memberdata =     1371<VFPData><memberdata name="ncpucount" display="nCPUCount"/><memberdata name="nworkercount" display="nWorkerCount"/><memberdata name="startworkers" display="StartWorkers"/><memberdata name="workers" display="Workers"/><memberdata name="nbusyworkers" display="nBusyWorkers"/><memberdata name="queuecommand" display="QueueCommand"/><memberdata name="processqueue" display="ProcessQueue"/><memberdata name="commandqueue" display="CommandQueue"/><memberdata name="ldebugmode" display="lDebugMode"/><memberdata name="stopworkers" display="StopWorkers"/><memberdata name="handleerror" display="HandleError"/><memberdata name="conerror" display="cOnError"/><memberdata name="clearqueue" display="ClearQueue"/><memberdata name="cworkercomprogid" display="cWorkerCOMProgID"/><memberdata name="cworkerclass" display="cWorkerClass"/><memberdata name="cworkerlibrary" display="cWorkerLibrary"/><memberdata name="nprocessing" display="nProcessing"/><memberdata name="setworkercount" display="SetWorkerCount"/><memberdata name="displayerrors" display="DisplayErrors"/><memberdata name="oerrorlist" display="oErrorList"/><memberdata name="lmtdll" display="lMTDLL"/><memberdata name="cinstancename" display="cInstanceName"/><memberdata name="cancel" display="Cancel"/><memberdata name="lregfreecom" display="lRegFreeCOM"/><memberdata name="cregfreepath" display="cRegFreePath"/></VFPData>
+_memberdata =     1439<VFPData><memberdata name="ncpucount" display="nCPUCount"/><memberdata name="nworkercount" display="nWorkerCount"/><memberdata name="startworkers" display="StartWorkers"/><memberdata name="workers" display="Workers"/><memberdata name="nbusyworkers" display="nBusyWorkers"/><memberdata name="queuecommand" display="QueueCommand"/><memberdata name="processqueue" display="ProcessQueue"/><memberdata name="commandqueue" display="CommandQueue"/><memberdata name="ldebugmode" display="lDebugMode"/><memberdata name="stopworkers" display="StopWorkers"/><memberdata name="handleerror" display="HandleError"/><memberdata name="conerror" display="cOnError"/><memberdata name="clearqueue" display="ClearQueue"/><memberdata name="cworkercomprogid" display="cWorkerCOMProgID"/><memberdata name="cworkerclass" display="cWorkerClass"/><memberdata name="cworkerlibrary" display="cWorkerLibrary"/><memberdata name="nprocessing" display="nProcessing"/><memberdata name="setworkercount" display="SetWorkerCount"/><memberdata name="displayerrors" display="DisplayErrors"/><memberdata name="oerrorlist" display="oErrorList"/><memberdata name="lmtdll" display="lMTDLL"/><memberdata name="cinstancename" display="cInstanceName"/><memberdata name="cancel" display="Cancel"/><memberdata name="lregfreecom" display="lRegFreeCOM"/><memberdata name="cregfreepath" display="cRegFreePath"/><memberdata name="checkworkerhealth" display="CheckWorkerHealth"/></VFPData>
 cinstancename = 
 commandqueue = 
 conerror = This.DisplayErrors(nError, cMethod, nLine, cMessage, cCode)
@@ -1145,6 +1119,44 @@ This.ClearQueue()
 For each loWorkerProxy in This.Workers FoxObject
 	loWorkerProxy.oEvents.IsCancelled = .t.
 EndFor 
+ENDPROC
+PROCEDURE checkworkerhealth
+* Check Workers are alive and healthy
+* If, for some reason, one or more workers crash and either parallelfox.exe or a thread stops working, 
+*	the Parallel.Wait() call in the main process will continue waiting for that "busy" worker without 
+*	realizing that it has crashed. This results in a deadlock. To prevent this, we now check both the 
+*	Out-of-Process and In-Process workers to ensure they are still alive.
+LOCAL lnWorkerItem, lnWorkersAlive, loWorker, llHealthy
+
+lnWorkerItem = 0
+lnWorkerCount = THIS.Workers.Count
+llHealthy = .t.
+
+FOR lnWorkerItem = 1 TO lnWorkerCount
+	IF TYPE("THIS.Workers.Item(lnWorkerItem).Name") != "C"
+		EXIT 
+	ENDIF 
+	Try 
+		loWorker = THIS.Workers(lnWorkerItem)
+		IF !loWorker.IsRunning()
+			llHealthy = .f.
+			IF loWorker.lBusy && If worker is idle, don't reduce nBusyWorkers 
+				THIS.nBusyWorkers = MAX(THIS.nBusyWorkers - 1, 0)
+			ENDIF
+			THIS.Workers.REMOVE(lnWorkerItem)
+			THIS.nWorkerCount = THIS.nWorkerCount - 1 
+			lnWorkerItem = lnWorkerItem - 1
+		ENDIF
+	Catch
+		* Avoid timing issues/errors that may occur while stopping workers
+		llHealthy = .t.
+	EndTry 
+NEXT 
+
+*JAL*	lnWorkersAlive = THIS.Workers.COUNT
+*JAL*	RETURN lnWorkersAlive
+
+Return llHealthy
 ENDPROC
 PROCEDURE clearqueue
 * Remove all pending commands from queue.
@@ -1404,6 +1416,7 @@ Class[END RESERVED1]
 1[END RESERVED2]
 [START RESERVED3]
 *cancel Clear remaining queue and set IsCancelled property for all workers.
+*checkworkerhealth Check Workers are alive and healthy.
 *clearqueue Remove all pending commands from queue.
 *displayerrors Default error handler displays list of errors from workers.
 *handleerror Global Error Handler.
@@ -2581,7 +2594,7 @@ LOCAL llReturn
 DO CASE
 	CASE !THIS.lDebugMode AND !THIS.lMTDLL
 		llReturn = TYPE("This.oApplication.VFP") = "O"
-	CASE !THIS.lDebugMode AND THIS.lMTDLL
+	CASE !THIS.lDebugMode AND THIS.lMTDLL and Vartype(This.oThreadHandler) = "O"
 		llReturn = This.oThreadHandler.IsThreadRunning()
 	CASE THIS.lDebugMode
 		llReturn = TYPE("This.oWorker.Name") = "C"
