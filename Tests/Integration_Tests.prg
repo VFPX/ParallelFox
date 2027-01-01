@@ -939,6 +939,7 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 		Local Parallel as Parallel, lnI
 		Parallel = NewObject("Parallel", "ParallelFox.vcx")
 		
+		This.nWorkerCount = Parallel.CPUCount
 		Parallel.BindEvent("ReturnError", This.oErrorHandler, "HandleError")
 		Parallel.SetWorkerCount(This.nWorkerCount)
 		Parallel.SetMultiThreaded(This.lMTDLL)
