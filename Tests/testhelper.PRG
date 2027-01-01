@@ -105,6 +105,13 @@ Define Class TestEventHandler as Custom
 		This.vResult2 = lcMessage
 	EndProc 
 	
+	Procedure CompleteWorkerNum
+		Lparameters lvResult
+		? Program(), lvResult
+		* Add worker numbers together so we can validate total
+		This.vResult = Evl(This.vResult, 0) + lvResult
+	EndProc 
+	
 EndDefine 
 
 

@@ -281,6 +281,9 @@ For lnRow =  lnErrorRow to 1 step -1
 	
 EndFor 
 
+* Get Workernum back to main process in case of error | TONI KOEHLER 2025-11-08
+lcCode = lcCode + "<<WorkerNum>>" + TRANSFORM(_Screen.nParallelWorkerNum) + "<</WorkerNum>>" + Chr(13)
+
 Worker.ReturnError(lnError, lcMethod, lnLine, lcMessage, lcCode)
 
 * Exit current code containing error and return to command processor
@@ -1442,13 +1445,14 @@ Pixels[END RESERVED6]
 [OBJNAME] threadhandler
 [START PROPERTIES]
 Name = "threadhandler"
-_memberdata =      839<VFPData><memberdata name="nthreadhandle" display="nThreadHandle"/><memberdata name="cmtscript" display="cMTScript"/><memberdata name="neventhandle" display="nEventHandle"/><memberdata name="nthreadid" display="nThreadID"/><memberdata name="startthread" display="StartThread"/><memberdata name="createthread" display="CreateThread"/><memberdata name="cworkercomprogid" display="cWorkerCOMProgID"/><memberdata name="stopthread" display="StopThread"/><memberdata name="release" display="Release"/><memberdata name="lreleaseprocessed" display="lReleaseProcessed"/><memberdata name="oreleasetimer" display="oReleaseTimer"/><memberdata name="sendcommand" display="SendCommand"/><memberdata name="oevents" display="oEvents"/><memberdata name="ocommand" display="oCommand"/><memberdata name="isthreadrunning" display="IsThreadRunning"/></VFPData>
+_memberdata =      891<VFPData><memberdata name="nthreadhandle" display="nThreadHandle"/><memberdata name="cmtscript" display="cMTScript"/><memberdata name="neventhandle" display="nEventHandle"/><memberdata name="nthreadid" display="nThreadID"/><memberdata name="startthread" display="StartThread"/><memberdata name="createthread" display="CreateThread"/><memberdata name="cworkercomprogid" display="cWorkerCOMProgID"/><memberdata name="stopthread" display="StopThread"/><memberdata name="release" display="Release"/><memberdata name="lreleaseprocessed" display="lReleaseProcessed"/><memberdata name="oreleasetimer" display="oReleaseTimer"/><memberdata name="sendcommand" display="SendCommand"/><memberdata name="oevents" display="oEvents"/><memberdata name="ocommand" display="oCommand"/><memberdata name="isthreadrunning" display="IsThreadRunning"/><memberdata name="nworkernum" display="nWorkerNum"/></VFPData>
 cmtscript = 
 cworkercomprogid = ParallelFoxMT.Application
 lreleaseprocessed = .F.
 neventhandle = 0
 nthreadhandle = 0
 nthreadid = 0
+nworkernum = 0
 ocommand = .NULL.
 oevents = .NULL.
 oreleasetimer = 
@@ -1659,6 +1663,7 @@ lreleaseprocessed Is set to .T. when Release() is processed, so it will only be 
 neventhandle Handle for Win32 events sent to MTDLL to process a command.
 nthreadhandle Thread Handle.
 nthreadid Thread ID.
+nworkernum Worker number.
 ocommand Command object for MTDLL worker.
 oevents Reference to worker events object.
 oreleasetimer Timer used to call Release().
@@ -2026,7 +2031,7 @@ Pixels[END RESERVED6]
 [OBJNAME] workermgr
 [START PROPERTIES]
 Name = "workermgr"
-_memberdata =     1077<VFPData><memberdata name="deserializeparameters" display="DeserializeParameters"/><memberdata name="instantiateipc" display="InstantiateIPC"/><memberdata name="instantiatejson" display="InstantiateJSON"/><memberdata name="processmessage" display="ProcessMessage"/><memberdata name="registerworker" display="RegisterWorker"/><memberdata name="hwndmain" display="hWndMain"/><memberdata name="ocmdtimer" display="oCmdTimer"/><memberdata name="processcommand" display="ProcessCommand"/><memberdata name="ocommand" display="oCommand"/><memberdata name="createcommandobject" display="CreateCommandObject"/><memberdata name="execscript" display="ExecScript"/><memberdata name="call" display="Call"/><memberdata name="sendcommand" display="SendCommand"/><memberdata name="docmd" display="DoCmd"/><memberdata name="callmethod" display="CallMethod"/><memberdata name="do" display="Do"/><memberdata name="setmainprocess" display="SetMainProcess"/><memberdata name="setworkerevents" display="SetWorkerEvents"/><memberdata name="startmtcommandloop" display="StartMTCommandLoop"/></VFPData>
+_memberdata =     1133<VFPData><memberdata name="deserializeparameters" display="DeserializeParameters"/><memberdata name="instantiateipc" display="InstantiateIPC"/><memberdata name="instantiatejson" display="InstantiateJSON"/><memberdata name="processmessage" display="ProcessMessage"/><memberdata name="registerworker" display="RegisterWorker"/><memberdata name="hwndmain" display="hWndMain"/><memberdata name="ocmdtimer" display="oCmdTimer"/><memberdata name="processcommand" display="ProcessCommand"/><memberdata name="ocommand" display="oCommand"/><memberdata name="createcommandobject" display="CreateCommandObject"/><memberdata name="execscript" display="ExecScript"/><memberdata name="call" display="Call"/><memberdata name="sendcommand" display="SendCommand"/><memberdata name="docmd" display="DoCmd"/><memberdata name="callmethod" display="CallMethod"/><memberdata name="do" display="Do"/><memberdata name="setmainprocess" display="SetMainProcess"/><memberdata name="setworkerevents" display="SetWorkerEvents"/><memberdata name="startmtcommandloop" display="StartMTCommandLoop"/><memberdata name="setworkernum" display="SetWorkerNum"/></VFPData>
 ocmdtimer = .NULL.
 ocommand = .NULL.
 [END PROPERTIES]
@@ -2232,6 +2237,21 @@ EndIf
 
 _Screen.oWorkerEvents = loWorkerEvents
 ENDPROC
+PROCEDURE setworkernum
+* Set worker number property, so worker knows what number it is for error reporting
+Lparameters lnWorkerNum
+
+If VarType(_Screen.nParallelWorkerNum) = "U"
+	_Screen.AddProperty("nParallelWorkerNum", 0)
+EndIf 
+
+_Screen.nParallelWorkerNum = lnWorkerNum
+
+* Set caption with Workernum und ProcessId for better debugging | TONI KOEHLER 2025-11-08
+_VFP.Caption = _VFP.Caption + ": " + TRANSFORM(lnWorkerNum)	
+_VFP.Caption = _VFP.Caption + " [" + TRANSFORM(_VFP.ProcessId) + "]"
+
+ENDPROC
 PROCEDURE startmtcommandloop
 * Start command loop for MTDLL
 * When using MTDLL workers, the thread will shutdown as soon as program is complete
@@ -2249,6 +2269,7 @@ DECLARE INTEGER WaitForSingleObject IN kernel32;
 lnEventHandle = loThreadHandler.nEventHandle
 
 This.SetWorkerEvents(loThreadHandler.oEvents)
+This.SetWorkerNum(loThreadHandler.nWorkerNum)
 
 llExit = .f.
 Do while .t.
@@ -2311,6 +2332,7 @@ Class[END RESERVED1]
 *sendcommand Send command to worker process.
 *setmainprocess Set reference to main process.
 *setworkerevents Set reference to worker events object.
+*setworkernum Set worker number property.
 *startmtcommandloop Start command loop for MTDLL
 ocmdtimer Timer used to start command asynchronously.
 ocommand Command object.
@@ -2460,6 +2482,7 @@ If This.lMTDLL
 	loThreadHandler = NewObject("ThreadHandler", This.ClassLibrary)
 	This.oThreadHandler = loThreadHandler
 	loThreadHandler.oEvents = This.oEvents
+	loThreadHandler.nWorkerNum = This.nWorkerNum
 	loThreadHandler.cWorkerCOMProgID = lcMTDLLProgID 
 	loThreadHandler.StartThread(lcDirectory, This.oParPoolMgr.cWorkerClass, lcWorkerVCX, lcWorkerApp, lcProcedureFile)
 Else 
@@ -2477,6 +2500,7 @@ Else
 		This.oWorker.DoCmd("Set Procedure To " + lcProcedureFile + " Additive")
 	EndIf 
 	This.oWorker.SetWorkerEvents(This.oEvents)
+	This.oWorker.SetWorkerNum(This.nWorkerNum)
 EndIf 
  
 ENDPROC

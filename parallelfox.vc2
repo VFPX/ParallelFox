@@ -263,6 +263,9 @@ DEFINE CLASS errorhandler AS custom
 			
 		EndFor 
 		
+		* Get Workernum back to main process in case of error | TONI KOEHLER 2025-11-08
+		lcCode = lcCode + "<<WorkerNum>>" + TRANSFORM(_Screen.nParallelWorkerNum) + "<</WorkerNum>>" + Chr(13)
+		
 		Worker.ReturnError(lnError, lcMethod, lnLine, lcMessage, lcCode)
 		
 		* Exit current code containing error and return to command processor
@@ -1459,6 +1462,7 @@ DEFINE CLASS threadhandler AS custom
 		*p: neventhandle		&& Handle for Win32 events sent to MTDLL to process a command.
 		*p: nthreadhandle		&& Thread Handle.
 		*p: nthreadid		&& Thread ID.
+		*p: nworkernum		&& Worker number.
 		*p: ocommand		&& Command object for MTDLL worker.
 		*p: oevents		&& Reference to worker events object.
 		*p: oreleasetimer		&& Timer used to call Release().
@@ -1474,6 +1478,7 @@ DEFINE CLASS threadhandler AS custom
 		neventhandle = 0
 		nthreadhandle = 0
 		nthreadid = 0
+		nworkernum = 0
 		ocommand = .NULL.
 		oevents = .NULL.
 		oreleasetimer = 
@@ -1493,6 +1498,7 @@ DEFINE CLASS threadhandler AS custom
 			<memberdata name="oevents" display="oEvents"/>
 			<memberdata name="ocommand" display="oCommand"/>
 			<memberdata name="isthreadrunning" display="IsThreadRunning"/>
+			<memberdata name="nworkernum" display="nWorkerNum"/>
 		</VFPData>
 	*</PropValue>
 	
@@ -2050,6 +2056,7 @@ DEFINE CLASS workermgr AS amanager OF "parallelfox.vcx"
 		*m: sendcommand		&& Send command to worker process.
 		*m: setmainprocess		&& Set reference to main process.
 		*m: setworkerevents		&& Set reference to worker events object.
+		*m: setworkernum		&& Set worker number property.
 		*m: startmtcommandloop		&& Start command loop for MTDLL
 		*p: ocmdtimer		&& Timer used to start command asynchronously.
 		*p: ocommand		&& Command object.
@@ -2079,6 +2086,7 @@ DEFINE CLASS workermgr AS amanager OF "parallelfox.vcx"
 			<memberdata name="setmainprocess" display="SetMainProcess"/>
 			<memberdata name="setworkerevents" display="SetWorkerEvents"/>
 			<memberdata name="startmtcommandloop" display="StartMTCommandLoop"/>
+			<memberdata name="setworkernum" display="SetWorkerNum"/>
 		</VFPData>
 	*</PropValue>
 	
@@ -2288,6 +2296,22 @@ DEFINE CLASS workermgr AS amanager OF "parallelfox.vcx"
 		_Screen.oWorkerEvents = loWorkerEvents
 	ENDPROC
 
+	PROCEDURE setworkernum		&& Set worker number property.
+		* Set worker number property, so worker knows what number it is for error reporting
+		Lparameters lnWorkerNum
+		
+		If VarType(_Screen.nParallelWorkerNum) = "U"
+			_Screen.AddProperty("nParallelWorkerNum", 0)
+		EndIf 
+		
+		_Screen.nParallelWorkerNum = lnWorkerNum
+		
+		* Set caption with Workernum und ProcessId for better debugging | TONI KOEHLER 2025-11-08
+		_VFP.Caption = _VFP.Caption + ": " + TRANSFORM(lnWorkerNum)	
+		_VFP.Caption = _VFP.Caption + " [" + TRANSFORM(_VFP.ProcessId) + "]"
+		
+	ENDPROC
+
 	PROCEDURE startmtcommandloop		&& Start command loop for MTDLL
 		* Start command loop for MTDLL
 		* When using MTDLL workers, the thread will shutdown as soon as program is complete
@@ -2305,6 +2329,7 @@ DEFINE CLASS workermgr AS amanager OF "parallelfox.vcx"
 		lnEventHandle = loThreadHandler.nEventHandle
 		
 		This.SetWorkerEvents(loThreadHandler.oEvents)
+		This.SetWorkerNum(loThreadHandler.nWorkerNum)
 		
 		llExit = .f.
 		Do while .t.
@@ -2549,6 +2574,7 @@ DEFINE CLASS workerproxy AS custom
 			loThreadHandler = NewObject("ThreadHandler", This.ClassLibrary)
 			This.oThreadHandler = loThreadHandler
 			loThreadHandler.oEvents = This.oEvents
+			loThreadHandler.nWorkerNum = This.nWorkerNum
 			loThreadHandler.cWorkerCOMProgID = lcMTDLLProgID 
 			loThreadHandler.StartThread(lcDirectory, This.oParPoolMgr.cWorkerClass, lcWorkerVCX, lcWorkerApp, lcProcedureFile)
 		Else 
@@ -2566,6 +2592,7 @@ DEFINE CLASS workerproxy AS custom
 				This.oWorker.DoCmd("Set Procedure To " + lcProcedureFile + " Additive")
 			EndIf 
 			This.oWorker.SetWorkerEvents(This.oEvents)
+			This.oWorker.SetWorkerNum(This.nWorkerNum)
 		EndIf 
 		 
 	ENDPROC
