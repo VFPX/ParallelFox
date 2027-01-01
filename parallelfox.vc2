@@ -57,7 +57,7 @@ DEFINE CLASS amanager AS custom
 		lcParameterClause = ""
 		lnPCount = loParameters.nPCount
 		For lnParameter = 1 to lnPCount
-			lcParameter = "tPar" + Transform(lnParameter)
+			lcParameter = "tPar" + ALLTRIM(STR(lnParameter))
 			
 			* Build parameter clause
 			If !Empty(lcParameterClause)
@@ -97,7 +97,7 @@ DEFINE CLASS amanager AS custom
 		
 		* Create array of serialized parameters 
 		For lnParameter = 1 to lnPCount
-			lcParameter = "tPar" + Transform(lnParameter)
+			lcParameter = "tPar" + ALLTRIM(STR(lnParameter))
 			If Type(lcParameter, 1) = "A"
 				* Arrays have to be copied to object property
 				AddProperty(loParameters, lcParameter + "[1]")
@@ -765,7 +765,7 @@ DEFINE CLASS parallel AS custom
 		cAlias = Evl(cAlias, Alias())
 		
 		Do while .t.
-			lcTempTable = Addbs(Sys(2023)) + Alltrim(cAlias) + Sys(2015) + "_" + Transform(_VFP.ThreadId)
+			lcTempTable = Addbs(Sys(2023)) + Alltrim(cAlias) + Sys(2015) + "_" + Alltrim(Str(_VFP.ThreadId))
 			If !File(lcTempTable + ".DBC") and !File(lcTempTable + ".DBF")
 				Exit && filename is good
 			EndIf 
@@ -1908,7 +1908,7 @@ DEFINE CLASS worker AS custom
 		Do while .t.
 			* Sys(2015) may actually return the same value in separate processes
 			* Add ThreadID to the name to make sure it is unique across all workers
-			lcTempName = Sys(2015) + "_" + Transform(_VFP.ThreadId)
+			lcTempName = Sys(2015) + "_" + Alltrim(Str(_VFP.ThreadId))
 			lcTempFile = Addbs(cDirectory) + lcTempName
 			If !File(lcTempFile + ".dbf") and !File(lcTempFile + ".dbc")
 				Exit
@@ -1959,7 +1959,7 @@ DEFINE CLASS worker AS custom
 		lnPCount = Pcount()
 		For lnParameter = 1 to lnPCount
 			* Pass parameters by reference in case passed by reference to this method
-			lcParameter = "tPar" + Transform(lnParameter)
+			lcParameter = "tPar" + ALLTRIM(STR(lnParameter))
 			If !Empty(lcParameterClause)
 				lcParameterClause = lcParameterClause + ", "
 			EndIf 
