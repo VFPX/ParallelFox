@@ -937,6 +937,7 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 	EndFunc 
 
 	Function Reg_Free_COM_DoCmd_Runs
+		Lparameters lcRegFreePath
 		Local Parallel as Parallel, lnI
 		Parallel = NewObject("Parallel", "ParallelFox.vcx")
 		
@@ -944,7 +945,7 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 		Parallel.BindEvent("ReturnError", This.oErrorHandler, "HandleError")
 		Parallel.SetWorkerCount(This.nWorkerCount)
 		Parallel.SetMultiThreaded(This.lMTDLL)
-		Parallel.SetRegFreeCOM(.t.)
+		Parallel.SetRegFreeCOM(.t., lcRegFreePath)
 		If This.lDebugMode
 			* Short pause to let previous instances of VFP close, or may get error
 			Inkey(1, "H")
@@ -959,6 +960,10 @@ DEFINE CLASS Integration_Tests as FxuTestCase OF FxuTestCase.prg
 		Parallel.StopWorkers()	
 		Parallel.Wait()
 		Parallel.SetRegFreeCOM(.f.) && make sure doesn't affect other tests
+	EndFunc 
+	
+	Function Reg_Free_COM_With_Path_DoCmd_Runs
+		This.Reg_Free_COM_DoCmd_Runs(FullPath("ParallelFox.exe"))
 	EndFunc 
 	
 	Function Worker_Quit_Handled
