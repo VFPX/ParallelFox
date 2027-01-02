@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+
+  <!-- Identität der DMULT.dll -->
+  <assemblyIdentity
+    name="DMULT"
+    version="1.0.0.0"
+    processorArchitecture="x86"
+    type="win32" />
+
+  <file name="parallelfoxmt.dll">
+    <comClass
+      clsid="{228EAD78-A6F7-4179-B11F-A83836387020}"
+      description="ParallelFoxMT.Application"
+      progid="ParallelFoxMT.Application"
+      threadingModel="Apartment" />
+  </file>
+
+</assembly>

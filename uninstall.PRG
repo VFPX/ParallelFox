@@ -32,12 +32,16 @@ EndCase
 * ParallelFox /regserver without elevation will fail, but will not notify user of failure.
 * This program requests elevation and confirms registration.
 Local llSuccess, lcMessage
-ShellExec(FullPath(lcEXE),"RunAs","/unregserver")
-* Depending on how installed, DLL may be in MTDLL folder
-If !File(lcDLL)
-	lcDLL = "MTDLL/" + lcDLL
+If IsRegistered(lcProgID)
+	ShellExec(FullPath(lcEXE),"RunAs","/unregserver")
 EndIf 
-ShellExec("RegSvr32.exe","RunAs", "/s /u " + FullPath(lcDLL) )
+If IsRegistered(lcMTDLLProgID)
+	* Depending on how installed, DLL may be in MTDLL folder
+	If !File(lcDLL)
+		lcDLL = "MTDLL/" + lcDLL
+	EndIf 
+	ShellExec("RegSvr32.exe","RunAs", "/s /u " + FullPath(lcDLL) )
+EndIf 
 Wait "Unregistering ParallelFox..." window timeout 1	&& wait for registration to complete
 lcMessage = ""
 llSuccess = .t.

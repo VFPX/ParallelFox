@@ -32,28 +32,38 @@ EndCase
 * ParallelFox /regserver without elevation will fail, but will not notify user of failure.
 * This program requests elevation and confirms registration.
 Local llSuccess, lcMessage
-ShellExec(FullPath(lcEXE),"RunAs", "/regserver")
-* Depending on how installed, DLL may be in MTDLL folder
-If !File(lcDLL)
-	lcDLL = "MTDLL/" + lcDLL
+Text to lcMessage NoShow
+Do you want to register ParallelFox.EXE and ParallelFoxMT.dll?
+
+Registration is optional. Reg-Free COM can be used as an alternative:
+
+- Out-of-process workers: Parallel.SetRegFreeCOM(.t.) can be used with ParallelFox.EXE.
+- In-process workers: Distribute DMULT.dll.manifest in same folder as dmult.dll and ParallelFoxMT.dll.
+EndText 
+If MessageBox(lcMessage, 4 + 32, "Register ParallelFox") = 6 && Yes
+	ShellExec(FullPath(lcEXE),"RunAs", "/regserver")
+	* Depending on how installed, DLL may be in MTDLL folder
+	If !File(lcDLL)
+		lcDLL = "MTDLL/" + lcDLL
+	EndIf 
+	ShellExec("RegSvr32.exe","RunAs", "/s " + FullPath(lcDLL) )
+	Wait "Registering ParallelFox..." window timeout 1	&& wait for registration to complete
+	lcMessage = ""
+	llSuccess = .t.
+	If IsRegistered(lcProgID)
+		lcMessage = lcEXE + " was registered successfully."
+	Else
+		llSuccess = .f.
+		lcMessage = lcEXE + " was NOT registered."
+	EndIf 
+	If IsRegistered(lcMTDLLProgID)
+		lcMessage = lcMessage + Chr(13) + lcDLL + " was registered successfully."
+	Else
+		llSuccess = .f.
+		lcMessage = lcMessage + Chr(13) + lcDLL + " was NOT registered."
+	EndIf 
+	MessageBox(lcMessage, Iif(llSuccess, 64, 16), "ParallelFox")
 EndIf 
-ShellExec("RegSvr32.exe","RunAs", "/s " + FullPath(lcDLL) )
-Wait "Registering ParallelFox..." window timeout 1	&& wait for registration to complete
-lcMessage = ""
-llSuccess = .t.
-If IsRegistered(lcProgID)
-	lcMessage = lcEXE + " was registered successfully."
-Else
-	llSuccess = .f.
-	lcMessage = lcEXE + " was NOT registered."
-EndIf 
-If IsRegistered(lcMTDLLProgID)
-	lcMessage = lcMessage + Chr(13) + lcDLL + " was registered successfully."
-Else
-	llSuccess = .f.
-	lcMessage = lcMessage + Chr(13) + lcDLL + " was NOT registered."
-EndIf 
-MessageBox(lcMessage, Iif(llSuccess, 64, 16), "ParallelFox")
 
 If MessageBox("Do you want to install ParallelFox IntelliSense scripts? (Recommended)", 4+32, "ParallelFox IntelliSense") = 6
 	Do InstallFFI
