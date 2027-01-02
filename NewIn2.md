@@ -35,3 +35,15 @@ A session on ParallelFox 2.0 was presented at Southwest Fox 2023 that provides m
 - [White Paper](swfox_2023/Leach_ParallelFox.pdf)
 - [Slides](swfox_2023/Leach_ParallelFox.pptx)
 - [Video](https://youtu.be/SraJGd-rD0w?si=sNiur67TgggPr2qB)
+
+## New Features in ParallelFox 2.1
+Special thanks to Toni Koehler for submitting several enhancements and fixes for this release:
+
+- Added Southwest Fox 2023 whitepaper, slides, and link to video to this page (see above).
+- Added support for reg-free COM when using in-process workers. Simply distribute dmult.dll.manifest file in same folder as dmult.dll and parallelfoxmt.dll.
+- Check worker health during Parallel.Wait() and handle crashed workers.
+- Added worker number inside worker for debugging/error handling purposes.
+- Wait for ParallelFox.EXE to start when using reg-free COM.
+- Several other fixes. 
+
+**Full Changelog**: https://github.com/VFPX/ParallelFox/compare/v2.0...v2.1
